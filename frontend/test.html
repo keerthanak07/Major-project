@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MiniShop – Single File (Frontend + In-Browser Backend)</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+:root{
+  --bg:#f6f8fc; --card:#ffffff; --ink:#0f172a; --muted:#6b7280; --ring:#e5e7eb;
+  --brand:#2563eb; --brand-ink:#fff; --accent:#10b981; --warn:#ef4444;
+  --radius:16px; --shadow:0 10px 30px rgba(2,6,23,.08);
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+a{color:var(--brand);text-decoration:none} img{max-width:100%;display:block}
+.container{max-width:1100px;margin:0 auto;padding:0 16px}
+
+.header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.8);backdrop-filter:saturate(180%) blur(8px);border-bottom:1px solid var(--ring)}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.brand .logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--brand),#7c3aed);box-shadow:var(--shadow)}
+.searchbar{flex:1;display:flex;gap:10px;margin:0 20px}
+.searchbar input{width:100%;border:1px solid var(--ring);border-radius:12px;padding:10px 12px;outline:none;background:#fff}
+
+.badges{display:flex;align-items:center;gap:10px}
+.badges a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:#fff;border:1px solid var(--ring)}
+.badge-dot{display:inline-block;width:8px;height:8px;border-radius:999px;background:var(--accent)}
+
+.section{padding:20px 0}
+.footer{padding:30px 0;color:var(--muted)}
+.center{text-align:center}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 10px;border-radius:999px;background:#eef2ff;border:1px solid #e5e7eb;font-size:12px}
+
+.grid{display:grid;gap:16px}
+@media(min-width:700px){ .grid.cols-3{grid-template-columns:repeat(3,1fr)} }
+@media(min-width:1000px){ .grid.cols-4{grid-template-columns:repeat(4,1fr)} }
+
+.card{background:#fff;border:1px solid var(--ring);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.card .thumb{aspect-ratio:4/3;object-fit:cover;background:#f3f4f6}
+.card .body{padding:14px;display:flex;flex-direction:column;gap:8px}
+.price{font-weight:700}.muted{color:var(--muted)}
+
+.btn{border:1px solid var(--ring);background:#fff;padding:10px 14px;border-radius:12px;cursor:pointer}
+.btn[disabled]{opacity:.6;cursor:not-allowed}
+.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:transparent}
+.btn.success{background:var(--accent);color:#fff;border-color:transparent}
+.btn.warn{background:var(--warn);color:#fff;border-color:transparent}
+.btn.block{width:100%}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:16px 0}
+.table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--ring);border-radius:12px;overflow:hidden}
+.table th,.table td{padding:12px;border-bottom:1px solid var(--ring);text-align:left}
+.table tr:last-child td{border-bottom:none}
+
+.auth-card{max-width:460px;margin:40px auto;padding:24px}
+.banner{padding:10px 12px;border:1px dashed var(--ring);border-radius:12px;background:#fff}
+.kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;background:#111827;color:#fff;border-radius:6px;padding:2px 6px;font-size:12px}
+.hidden{display:none !important}
+
+.hero{padding:24px 0}
+.hero .card{border-radius:var(--radius);background:linear-gradient(120deg,#e0f2fe,#eff6ff);padding:24px;box-shadow:var(--shadow)}
+.input{display:flex;flex-direction:column;gap:6px}
+.input input,.input select,.input textarea{padding:10px 12px;border:1px solid var(--ring);border-radius:10px;outline:none;background:#fff}
+label{font-size:14px;color:#475569}
+
+/* Responsive product layout */
+.product-grid{grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:700px){ .product-grid{ grid-template-columns:1fr !important; } }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="container nav">
+    <a href="#/home" class="brand" onclick="Router.go('home')">
+      <div class="logo"></div><span>MiniShop</span>
+    </a>
+    <form class="searchbar" onsubmit="event.preventDefault(); App.search(this.q.value)">
+      <input name="q" placeholder="Search products..." />
+      <button class="btn" type="submit">Search</button>
+    </form>
+    <div class="badges" id="userBadges"></div>
+  </div>
+</header>
+
+<main id="app" class="container section"></main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="chips">
+      <span class="chip">Single file</span>
+      <span class="chip">Frontend + Mock API</span>
+      <span class="chip">LocalStorage DB</span>
+    </div>
+    <p class="muted">© 2025 MiniShop. Built with HTML, CSS & JS.</p>
+  </div>
+</footer>
+
+
+
+<script>
+/* =========================
+   Frontend App (unchanged API)
+========================= */
+const BASE_URL = 'http://localhost:3000/api'; // intercepted by the mock backend above
+const $ = (sel,root=document)=>root.querySelector(sel);
+const $$ = (sel,root=document)=>Array.from(root.querySelectorAll(sel));
+const currency = n => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(n)||0);
+const jget = (k,f)=>{ try{const r=localStorage.getItem(k);return r?JSON.parse(r):f}catch(e){return f} }
+const jset = (k,v)=> localStorage.setItem(k, JSON.stringify(v));
+const toId = x => String(x);
+
+const Store = {
+  get session(){ return jget('minishop.session', null) },
+  set session(v){ jset('minishop.session', v) },
+  products: [],
+  cart: [],
+  orders: [],
+  users: []
+};
+
+function updateCartCount(){
+  const el = document.getElementById('cartCount');
+  if (el) { el.textContent = Store.cart.reduce((n,i)=> n + i.qty, 0); }
+}
+function renderHeader(){
+  const wrap = document.getElementById('userBadges'); if(!wrap) return;
+  const s = Store.session;
+  wrap.innerHTML = `
+    <a href="#/orders" id="ordersLink"><span class="badge-dot"></span> Orders</a>
+    <a href="#/cart" id="cartLink">🛒 <span id="cartCount" aria-live="polite">0</span></a>
+    ${ s ? `<a href="#" id="logoutLink">Logout (${s.email})</a>` : `<a href="#/login" id="loginLink">Sign in</a>`}
+  `;
+  const ordersLink = document.getElementById('ordersLink');
+  ordersLink.onclick = (e)=>{ e.preventDefault(); Router.go(Store.session ? 'orders' : 'login'); };
+  const logout = document.getElementById('logoutLink');
+  if (logout){
+    logout.onclick = (e)=>{ e.preventDefault(); Store.session=null; updateCartCount(); Router.go('home'); renderHeader(); };
+  }
+  updateCartCount();
+}
+
+async function jsonOk(res){
+  if (!res.ok) {
+    let msg = `${res.status} ${res.statusText}`;
+    try { const e = await res.json(); if (e?.error) msg += ` – ${e.error}`; } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+async function loadData() {
+  try {
+    Store.products = await jsonOk(await fetch(`${BASE_URL}/products`));
+    Store.users    = await jsonOk(await fetch(`${BASE_URL}/users`));
+    if (Store.session) {
+      Store.cart   = await jsonOk(await fetch(`${BASE_URL}/cart/${encodeURIComponent(Store.session.email)}`));
+      Store.orders = await jsonOk(await fetch(`${BASE_URL}/orders/${encodeURIComponent(Store.session.email)}`));
+    } else {
+      Store.cart = [];
+      Store.orders = [];
+    }
+    updateCartCount();
+    renderHeader();
+    Router.resolve();
+  } catch (error) {
+    console.error('Load error:', error);
+    $('#app').innerHTML = `<p>Failed to connect to the server. (${error.message})</p>`;
+  }
+}
+
+/* ===== Router ===== */
+const Router = {
+  routes: {},
+  init(){
+    window.addEventListener('hashchange', () => { this.resolve(); renderHeader(); });
+    this.resolve(); renderHeader();
+  },
+  go(name, params={}){
+    const qs = new URLSearchParams(params).toString();
+    location.hash = '#/' + name + (qs? ('?'+qs) : '');
+  },
+  resolve(){
+    const hash = location.hash.replace(/^#\//,'') || 'home';
+    const [path, query=''] = hash.split('?');
+    const q = new URLSearchParams(query);
+    (this.routes[path] || Views.home)({q});
+  }
+};
+
+/* ===== Views ===== */
+const Views = {
+  home(){
+    const products = Store.products;
+    const cats = [...new Set(products.map(p=>p.category))];
+    const chipHTML = `<a class="chip" href="#" data-cat="">All</a>` + cats.map(c=>`<a class="chip" href="#" data-cat="${c}">${c}</a>`).join('');
+    const grid = (list)=> list.map(p=>`
+      <article class="card">
+        <img class="thumb" src="${p.image}" alt="${p.title}"/>
+        <div class="body">
+          <h4>${p.title}</h4>
+          <div class="muted">${p.category}</div>
+          <div class="price">${currency(p.price)}</div>
+          <div class="chips"><span class="chip">${p.stock} in stock</span></div>
+          <div class="toolbar">
+            <a class="btn" href="#/product?id=${encodeURIComponent(p.id)}">View</a>
+            <button class="btn primary" data-add="${encodeURIComponent(p.id)}" ${p.stock===0?'disabled':''}>
+              ${p.stock===0?'Out of stock':'Add to cart'}
+            </button>
+          </div>
+        </div>
+      </article>`).join('');
+
+    $('#app').innerHTML = `
+      <section class="hero">
+        <div class="card">
+          <h2>Welcome to MiniShop</h2>
+          <p class="muted">Browse products, add to cart, and place a Cash-on-Delivery order. All data stays in your browser.</p>
+          <div class="banner">Tip: Press <span class="kbd">/</span> to focus search.</div>
+        </div>
+      </section>
+      <div class="toolbar">
+        <div class="chips" id="chips">${chipHTML}</div>
+        <div>
+          <select id="sortSelect" class="input" style="min-width:190px">
+            <option value="">Sort</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="title-asc">Title: A → Z</option>
+          </select>
+        </div>
+      </div>
+      <section id="grid" class="grid cols-4">${grid(products)}</section>
+    `;
+
+    // hotkey
+    if (!Views._searchHotkeyBound){
+      document.addEventListener('keydown',(e)=>{
+        const s=document.querySelector('input[name="q"]');
+        if(e.key==='/'&&s){e.preventDefault();s.focus();}
+      });
+      Views._searchHotkeyBound = true;
+    }
+
+    $('#chips').addEventListener('click',(e)=>{
+      const cat = e.target.dataset.cat;
+      if (cat===undefined) return;
+      e.preventDefault();
+      const list = cat? products.filter(p=>p.category===cat) : products;
+      $('#grid').innerHTML = grid(list);
+    });
+
+    $('#sortSelect').addEventListener('change', e=>{
+      const key = e.target.value;
+      const list = products.slice();
+      const map = {
+        'price-asc': (a,b)=>a.price-b.price,
+        'price-desc': (a,b)=>b.price-a.price,
+        'title-asc': (a,b)=>a.title.localeCompare(b.title)
+      };
+      $('#grid').innerHTML = grid(map[key] ? list.sort(map[key]) : products);
+    });
+
+    $('#grid').addEventListener('click',(e)=>{
+      const id = e.target.dataset.add;
+      if (id) App.addToCart(decodeURIComponent(id));
+    });
+  },
+
+  product({q}){
+    const id = toId(q.get('id'));
+    const p = Store.products.find(x=>toId(x.id)===toId(id));
+    if (!p){ $('#app').innerHTML = '<p>Product not found.</p>'; return; }
+    $('#app').innerHTML = `
+      <div class="grid product-grid">
+        <img class="card thumb" src="${p.image}" alt="${p.title}"/>
+        <div class="card"><div class="body">
+          <h2>${p.title}</h2>
+          <div class="muted">${p.category}</div>
+          <p>${p.desc}</p>
+          <div class="price">${currency(p.price)}</div>
+          <div class="chips"><span class="chip">${p.stock} in stock</span></div>
+          <div class="toolbar">
+            <button class="btn primary" id="add" ${p.stock===0?'disabled':''}>
+              ${p.stock===0?'Out of stock':'Add to cart'}
+            </button>
+            <a class="btn" href="#/home">Back</a>
+          </div>
+        </div></div>
+      </div>`;
+    $('#add').onclick = ()=> App.addToCart(p.id);
+  },
+
+  cart(){
+    const cart = Store.cart;
+    if (!cart.length){
+      $('#app').innerHTML = `
+        <h2>Your Cart</h2>
+        <p>Your cart is empty.</p>
+        <div class="toolbar"><a class="btn" href="#/home">Continue shopping</a></div>`;
+      return;
+    }
+    const prods = Store.products;
+    const rows = cart.map(it=>{
+      const p = prods.find(x=>toId(x.id)===toId(it.id));
+      if (!p) return '';
+      const sub = p.price*it.qty;
+      return `<tr>
+        <td><img src="${p.image}" alt="${p.title}" style="width:64px;border-radius:8px"/></td>
+        <td>${p.title}<div class="muted">${p.category}</div></td>
+        <td>${currency(p.price)}</td>
+        <td>
+          <button class="btn" data-qty="${encodeURIComponent(p.id)}" data-d="-1">−</button>
+          <strong style="padding:0 10px">${it.qty}</strong>
+          <button class="btn" data-qty="${encodeURIComponent(p.id)}" data-d="1">+</button>
+        </td>
+        <td>${currency(sub)}</td>
+        <td><button class="btn warn" data-del="${encodeURIComponent(p.id)}">Remove</button></td>
+      </tr>`;
+    }).join('');
+    const total = cart.reduce((s,it)=>{
+      const p=prods.find(x=>toId(x.id)===toId(it.id)); return s+(p?p.price*it.qty:0)
+    },0);
+    $('#app').innerHTML = `
+      <h2>Your Cart</h2>
+      <div class="card"><div class="body">
+        <table class="table">
+          <thead><tr><th></th><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="toolbar" style="justify-content:flex-end"><h3>Total: ${currency(total)}</h3></div>
+      </div></div>
+      <div class="toolbar">
+        <a class="btn" href="#/home">Continue Shopping</a>
+        <a class="btn primary" href="#/checkout">Proceed to Checkout</a>
+      </div>`;
+    $('#app').addEventListener('click', (e)=>{
+      const id = e.target.dataset.qty;
+      if (id){
+        const d = Number(e.target.dataset.d||0);
+        App.changeQty(decodeURIComponent(id),d); return;
+      }
+      const del = e.target.dataset.del;
+      if (del){ App.removeFromCart(decodeURIComponent(del)); }
+    }, {once:false});
+  },
+
+  async checkout(){
+    const prods = Store.products, cart = Store.cart;
+    if (!cart.length){ $('#app').innerHTML = '<p>Cart is empty.</p>'; return; }
+    const total = cart.reduce((s,it)=>{const p=prods.find(x=>toId(x.id)===toId(it.id)); return s+(p?p.price*it.qty:0)},0);
+    const list = cart.map(it=>{ const p=prods.find(x=>toId(x.id)===toId(it.id)); return `<li>${p.title} × ${it.qty} — <strong>${currency(p.price*it.qty)}</strong></li>`; }).join('');
+    $('#app').innerHTML = `
+      <div class="grid" style="grid-template-columns:1fr;gap:20px">
+        <div class="card"><div class="body">
+          <h3>Shipping Details</h3>
+          <form class="form" id="checkoutForm">
+            <div class="input"><label>Full Name</label><input required name="name"></div>
+            <div class="input"><label>Phone</label><input required name="phone"></div>
+            <div class="input"><label>Address</label><textarea required name="address"></textarea></div>
+            <div class="input"><label>City</label><input required name="city"></div>
+            <div class="input"><label>Payment Method</label>
+              <select name="payment" required><option value="COD">Cash on Delivery</option></select>
+            </div>
+            <button class="btn success block" type="submit">Place Order</button>
+          </form>
+        </div></div>
+        <div class="card"><div class="body">
+          <h3>Order Summary</h3>
+          <ul>${list}</ul><hr>
+          <p><strong>Total: ${currency(total)}</strong></p>
+        </div></div>
+      </div>`;
+    $('#checkoutForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const sEmail = Store.session?.email || 'guest@example.com';
+      const orderData = { items: Store.cart, total, userEmail: sEmail, customer: data };
+      try{
+        const res = await fetch(`${BASE_URL}/orders`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(orderData)
+        });
+        if (!res.ok) throw new Error((await res.json()).error || 'Failed');
+        alert('Order placed successfully!');
+        await loadData();
+        Router.go('orders');
+      }catch(err){
+        alert('Failed to place order: ' + err.message);
+      }
+    });
+  },
+
+  async orders(){
+    const s = Store.session;
+    if(!s){ $('#app').innerHTML='<h2>My Orders</h2><p>Please <a href="#/login">sign in</a> to view your orders.</p>'; return; }
+    const response = await fetch(`${BASE_URL}/orders/${encodeURIComponent(s.email)}`);
+    Store.orders = await response.json();
+    const my = Store.orders;
+    if (!my.length){ $('#app').innerHTML = '<h2>My Orders</h2><p>No orders yet.</p>'; return; }
+    $('#app').innerHTML = `
+      <h2>My Orders</h2>
+      ${my.map(o=>`
+        <article class="card"><div class="body">
+          <div class="toolbar">
+            <strong>Order #${o.id.slice(0,8)}</strong>
+            <span class="chip">${new Date(o.createdAt).toLocaleString()}</span>
+            <span class="chip">Status: ${o.status}</span>
+          </div>
+          <ul>${o.items.map(it=>{
+            const p=Store.products.find(x=>toId(x.id)===toId(it.id));
+            const title = p ? p.title : '(product removed)';
+            const price = p ? p.price : 0;
+            return `<li>${title} × ${it.qty} — ${currency(price*it.qty)}</li>`;
+          }).join('')}</ul>
+          <p><strong>Total: ${currency(o.total)}</strong></p>
+        </div></article>
+      `).join('')}`;
+  },
+
+  async login(){
+    $('#app').innerHTML = `
+      <div class="card auth-card"><div class="body">
+        <h2 class="center">Sign in</h2>
+        <form class="form" id="loginForm">
+          <div class="input"><label>Email</label><input type="email" name="email" required></div>
+          <div class="input"><label>Password</label><input type="password" name="password" required></div>
+          <button class="btn primary block" type="submit">Login</button>
+        </form>
+        <p class="center">New here? <a href="#/register">Create an account</a></p>
+        <p class="muted center">Admin? <a href="#/admin-login">Login here</a></p>
+      </div></div>`;
+    $('#loginForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const response = await fetch(`${BASE_URL}/users/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (response.ok) {
+        const user = await response.json();
+        Store.session = user;
+        await loadData();
+        Router.go('home');
+      } else {
+        alert('Invalid credentials');
+      }
+    });
+  },
+
+  async register(){
+    $('#app').innerHTML = `
+      <div class="card auth-card"><div class="body">
+        <h2 class="center">Create account</h2>
+        <form class="form" id="registerForm">
+          <div class="input"><label>Name</label><input name="name" required></div>
+          <div class="input"><label>Email</label><input type="email" name="email" required></div>
+          <div class="input"><label>Password</label><input type="password" name="password" required></div>
+          <button class="btn primary block" type="submit">Register</button>
+        </form>
+      </div></div>`;
+    $('#registerForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const response = await fetch(`${BASE_URL}/users/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (response.ok) {
+        alert('Account created. Please login.'); Router.go('login');
+      } else {
+        const error = await response.json().catch(()=>({error:'Failed'}));
+        alert(error.error || 'Failed');
+      }
+    });
+  },
+
+  async adminLogin(){
+    $('#app').innerHTML = `
+      <div class="card auth-card"><div class="body">
+        <h2 class="center">Admin Login</h2>
+        <form class="form" id="adminLoginForm">
+          <div class="input"><label>Admin Email</label><input type="email" name="email" required></div>
+          <div class="input"><label>Password</label><input type="password" name="password" required></div>
+          <button class="btn primary block" type="submit">Login</button>
+        </form>
+        <p class="muted center">Demo: admin@example.com / admin123</p>
+      </div></div>`;
+    $('#adminLoginForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const response = await fetch(`${BASE_URL}/users/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const user = await response.json().catch(()=>null);
+      if (response.ok && user?.role === 'admin') {
+        Store.session = user;
+        await loadData();
+        Router.go('admin');
+      } else {
+        alert('Not an admin or invalid credentials');
+      }
+    });
+  },
+
+  async admin(){
+    const s = Store.session;
+    if (!s || s.role!=='admin'){ Router.go('admin-login'); return; }
+    $('#app').innerHTML = `
+      <div class="toolbar">
+        <div class="chips">
+          <a class="chip" href="#" data-tab="add">Add Product</a>
+          <a class="chip" href="#" data-tab="products">Products</a>
+          <a class="chip" href="#" data-tab="orders">Orders</a>
+          <a class="chip" href="#" data-tab="customers">Customers</a>
+        </div>
+        <div><button class="btn warn" id="logout">Logout</button></div>
+      </div>
+
+      <section id="tab-add" class="card"><div class="body">
+        <h3>Add / Edit Product</h3>
+        <form class="form" id="productForm">
+          <input type="hidden" name="id">
+          <div class="input"><label>Title</label><input name="title" required></div>
+          <div class="input"><label>Price (₹)</label><input name="price" type="number" required></div>
+          <div class="input"><label>Category</label><input name="category" required></div>
+          <div class="input"><label>Image URL</label><input name="image" required></div>
+          <div class="input"><label>Description</label><textarea name="desc" required></textarea></div>
+          <div class="input"><label>Stock</label><input name="stock" type="number" min="0" required></div>
+          <div class="input"><button class="btn success" type="submit">Save Product</button></div>
+        </form>
+      </div></section>
+
+      <section id="tab-products" class="card hidden"><div class="body">
+        <h3>All Products</h3><div id="adminProducts"></div>
+      </div></section>
+
+      <section id="tab-orders" class="card hidden"><div class="body">
+        <h3>All Orders</h3><div id="adminOrders"></div>
+      </div></section>
+
+      <section id="tab-customers" class="card hidden"><div class="body">
+        <h3>Customers</h3><div id="adminCustomers"></div>
+      </div></section>
+    `;
+
+    // tabbing
+    $('#app').addEventListener('click',(e)=>{
+      const t = e.target.dataset.tab;
+      if (!t) return;
+      e.preventDefault();
+      ['add','products','orders','customers'].forEach(n=>{
+        const el = document.getElementById('tab-'+n);
+        el.classList.toggle('hidden', n!==t);
+      });
+      if (t==='products') renderProducts();
+      if (t==='orders') renderOrders();
+      if (t==='customers') renderCustomers();
+    });
+
+    // product form
+    $('#productForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const response = await fetch(`${BASE_URL}/admin/products`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (response.ok) {
+        alert('Product saved.');
+        await loadData();
+        e.target.reset();
+        renderProducts();
+      } else {
+        alert('Failed to save product');
+      }
+    });
+
+    $('#logout').onclick = ()=>{ Store.session = null; Router.go('admin-login'); renderHeader(); };
+
+    async function renderProducts(){
+      const ps = Store.products;
+      const html = ps.length? `
+        <table class="table">
+          <thead><tr><th>Title</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+          <tbody>
+            ${ps.map(p=>`
+              <tr>
+                <td>${p.title}</td><td>${p.category}</td><td>${currency(p.price)}</td><td>${p.stock}</td>
+                <td>
+                  <button class="btn" data-edit="${encodeURIComponent(p.id)}">Edit</button>
+                  <button class="btn warn" data-del="${encodeURIComponent(p.id)}">Delete</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>` : '<p>No products.</p>';
+      $('#adminProducts').innerHTML = html;
+      $('#adminProducts').onclick = async (e)=>{
+        const id = e.target.dataset.edit;
+        if (id){
+          const p = Store.products.find(x=>toId(x.id)===toId(decodeURIComponent(id)));
+          const f = $('#productForm');
+          ['id','title','price','category','image','desc','stock'].forEach(k=>{ if (f[k]!==undefined) f[k].value = p[k]; });
+          ['add','products','orders','customers'].forEach(n=> $('#tab-'+n).classList.toggle('hidden', n!=='add'));
+          return;
+        }
+        const del = e.target.dataset.del;
+        if (del){
+          if (!confirm('Delete this product?')) return;
+          const response = await fetch(`${BASE_URL}/admin/products/${decodeURIComponent(del)}`, { method: 'DELETE' });
+          if (response.ok) {
+            alert('Product deleted.');
+            await loadData();
+            renderProducts();
+          }
+        }
+      };
+    }
+
+    async function renderOrders(){
+      const os = Store.orders;
+      const html = os.length? `
+        <table class="table">
+          <thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            ${os.map(o=>`
+              <tr>
+                <td>#${o.id.slice(0,8)}</td>
+                <td>${new Date(o.createdAt).toLocaleString()}</td>
+                <td>${currency(o.total)}</td>
+                <td>
+                  <select data-status="${o.id}">
+                    ${['PLACED','CONFIRMED','SHIPPED','DELIVERED','CANCELLED'].map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`).join('')}
+                  </select>
+                </td>
+                <td><button class="btn" data-view="${o.id}">View</button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>` : '<p>No orders yet.</p>';
+      $('#adminOrders').innerHTML = html;
+      $('#adminOrders').onchange = (e)=>{
+        const id = e.target.dataset.status; if (!id) return;
+        const o = Store.orders.find(x=>x.id===id); if (!o) return;
+        o.status = e.target.value; // purely UI in mock; persist if needed
+      };
+      $('#adminOrders').onclick = (e)=>{
+        const id = e.target.dataset.view; if (!id) return;
+        const o = Store.orders.find(x=>x.id===id);
+        alert('Customer: ' + JSON.stringify(o.customer, null, 2));
+      };
+    }
+
+    async function renderCustomers(){
+      const response = await fetch(`${BASE_URL}/users`);
+      const allUsers = await response.json();
+      const customers = allUsers.filter(u=>(u.role||'user')==='user');
+      $('#adminCustomers').innerHTML = customers.length? `
+        <table class="table"><thead><tr><th>Name</th><th>Email</th></tr></thead>
+        <tbody>${customers.map(c=>`<tr><td>${c.name||'-'}</td><td>${c.email}</td></tr>`).join('')}</tbody></table>
+      ` : '<p>No customers.</p>';
+    }
+  }
+};
+
+/* ===== App actions ===== */
+const App = {
+  search(q){
+    if (!q) return Router.go('home');
+    const list = Store.products.filter(p=>
+      p.title.toLowerCase().includes(q.toLowerCase()) ||
+      p.category.toLowerCase().includes(q.toLowerCase())
+    );
+    const grid = list.map(p=>`
+      <article class="card">
+        <img class="thumb" src="${p.image}" alt="${p.title}"/>
+        <div class="body">
+          <h4>${p.title}</h4>
+          <div class="muted">${p.category}</div>
+          <div class="price">${currency(p.price)}</div>
+          <div class="chips"><span class="chip">${p.stock} in stock</span></div>
+          <div class="toolbar">
+            <a class="btn" href="#/product?id=${encodeURIComponent(p.id)}">View</a>
+            <button class="btn primary" data-add="${encodeURIComponent(p.id)}" ${p.stock===0?'disabled':''}>
+              ${p.stock===0?'Out of stock':'Add to cart'}
+            </button>
+          </div>
+        </div>
+      </article>`).join('');
+    $('#app').innerHTML = `
+      <h2>Search results for “${q}”</h2>
+      <section class="grid cols-4">${grid || '<p>No matches.</p>'}</section>
+    `;
+    $('#app').onclick = (e)=>{ const id=e.target.dataset.add; if(id) App.addToCart(decodeURIComponent(id)); };
+  },
+
+  async addToCart(id){
+    const p = Store.products.find(x=>toId(x.id)===toId(id)); if(!p) return;
+    const email = Store.session?.email || 'guest@example.com';
+    const response = await fetch(`${BASE_URL}/cart/add`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, productId: toId(id), quantity: 1 })
+    });
+    if (response.ok) {
+      const cartResponse = await fetch(`${BASE_URL}/cart/${encodeURIComponent(email)}`);
+      Store.cart = await cartResponse.json();
+      updateCartCount();
+      alert('Added to cart');
+    } else {
+      const e = await response.json().catch(()=>({error:'Failed'}));
+      alert('Failed to add to cart: ' + (e.error||''));
+    }
+  },
+
+  async changeQty(id,d){
+    const p = Store.products.find(x=>toId(x.id)===toId(id)); if(!p) return;
+    const it = Store.cart.find(i=>toId(i.id)===toId(id)); if(!it) return;
+    const newQty = Math.max(0, Math.min(it.qty + d, p.stock));
+    if (newQty === it.qty) return;
+    const email = Store.session?.email || 'guest@example.com';
+    const response = await fetch(`${BASE_URL}/cart/add`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, productId: toId(id), quantity: d })
+    });
+    if (response.ok) {
+      it.qty = newQty;
+      Store.cart = newQty === 0 ? Store.cart.filter(i=>toId(i.id)!==toId(id)) : Store.cart;
+      updateCartCount();
+      Views.cart();
+    }
+  },
+
+  async removeFromCart(id){
+    const email = Store.session?.email || 'guest@example.com';
+    const it = Store.cart.find(i=>toId(i.id)===toId(id)); if(!it) return;
+    const response = await fetch(`${BASE_URL}/cart/add`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, productId: toId(id), quantity: -it.qty })
+    });
+    if (response.ok) {
+      Store.cart = Store.cart.filter(i=>toId(i.id)!==toId(id));
+      updateCartCount();
+      Views.cart();
+    }
+  }
+};
+
+/* ===== Boot ===== */
+let ViewsLoaded = false;
+Views._searchHotkeyBound = false;
+Router.routes = {
+  home: Views.home,
+  product: Views.product,
+  cart: Views.cart,
+  checkout: Views.checkout,
+  orders: Views.orders,
+  login: Views.login,
+  register: Views.register,
+  'admin-login': Views.adminLogin,
+  admin: Views.admin
+};
+Router.init();
+loadData();
+</script>
+</body>
+</html>
